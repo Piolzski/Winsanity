@@ -1,7 +1,36 @@
 import { Colors } from '@/constants/colors';
-import { StyleSheet, Text, View } from 'react-native';
 
-export default function Header() {
+import {
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+
+// Header props interface
+interface HeaderProps {
+  name?: string;
+}
+
+// Determine greeting based on local time
+const getGreeting = (): string => {
+  const hour = new Date().getHours();
+
+  if (hour < 12) {
+    return 'Good morning';
+  }
+
+  if (hour < 17) {
+    return 'Good afternoon';
+  }
+
+  return 'Good evening';
+};
+
+// Component function
+export default function Header({ name }: HeaderProps) {
+
+  const greeting = getGreeting();
+
   return (
     <View style={styles.container}>
 
@@ -13,6 +42,12 @@ export default function Header() {
         Winsanity.
       </Text>
 
+      {/* Personalized greeting */}
+
+      <Text style={styles.greeting}>
+        {greeting}{name ? `, ${name}` : ''}!
+      </Text>
+
       <Text style={styles.subtitle}>
         One small step at a time.
       </Text>
@@ -21,6 +56,7 @@ export default function Header() {
   );
 }
 
+// Component styling
 const styles = StyleSheet.create({
 
   container: {
@@ -38,6 +74,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.text,
     marginTop: 8,
+  },
+
+  greeting: {
+    fontSize: 22,
+    fontWeight: '600',
+    color: Colors.primary,
+    marginTop: 16,
   },
 
   subtitle: {

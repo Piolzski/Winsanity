@@ -1,13 +1,12 @@
-
 import { useState } from 'react';
 
 import {
-    KeyboardAvoidingView,
-    Platform,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
 
 import { useRouter } from 'expo-router';
@@ -18,11 +17,11 @@ import PrimaryButton from '../../components/PrimaryButton';
 import { Colors } from '@/constants/colors';
 
 import {
-    FontFamily,
-    FontSize,
-    Radius,
-    Sizes,
-    Spacing,
+  FontFamily,
+  FontSize,
+  Radius,
+  Sizes,
+  Spacing,
 } from '@/constants/theme';
 
 // Component function
@@ -34,6 +33,19 @@ export default function UserInfoScreen() {
 
   // Form validation
   const isValid = name.trim().length > 0;
+
+ // Navigation handler
+// Navigation handler
+const handleContinue = () => {
+  if (!isValid) return;
+
+  router.push({
+    pathname: '/onboarding/personalization',
+    params: {
+      name: name.trim(),
+    },
+  });
+};
 
   return (
     <SafeAreaView style={styles.container}>
@@ -91,7 +103,7 @@ export default function UserInfoScreen() {
           <PrimaryButton
             title="Continue"
             disabled={!isValid}
-            onPress={() => router.replace('/Dashboard')}
+            onPress={handleContinue}
           />
 
           <Text style={styles.footerText}>

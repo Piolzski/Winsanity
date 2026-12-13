@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 
 import {
   ScrollView,
@@ -18,10 +19,30 @@ import WeeklyCalendar from '@/components/WeeklyCalendar';
 // Custom hook
 import { useTasks } from '@/hooks/useTasks';
 
+// Storage service
+import { getUserProfile } from '@/services/storage';
+
 // Shared colors
 import { Colors } from '@/constants/colors';
 
+// Goal labels
+const goalLabels: Record<string, string> = {
+  routine: 'Build healthier daily routines',
+  confidence: 'Improve my self-confidence',
+  comfort: 'Step outside my comfort zone',
+  wellbeing: 'Manage overwhelming feelings',
+  productivity: 'Become more productive',
+  achievements: 'Celebrate my small achievements',
+};
+
+// Component function
 export default function DashboardScreen() {
+
+  // User profile states
+
+  const [name, setName] = useState('');
+  const [goals, setGoals] = useState<string[]>([]);
+  const [isProfileLoaded, setIsProfileLoaded] = useState(false);
 
   // Application states and functions
 
@@ -54,9 +75,38 @@ export default function DashboardScreen() {
     storageError,
   } = useTasks();
 
+  // Retrieve saved user profile
+
+  useEffect(() => {
+
+    const loadUserProfile = async () => {
+      try {
+        const profile = await getUserProfile();
+
+        if (profile) {
+          setName(profile.name ?? '');
+          setGoals(profile.goals ?? []);
+
+          
+        } else {
+          console.warn('No saved user profile found.');
+        }
+
+      } catch (error) {
+        console.error('Error loading user profile:', error);
+
+      } finally {
+        setIsProfileLoaded(true);
+      }
+    };
+
+    loadUserProfile();
+
+  }, []);
+
   // Loading screen
 
-  if (!isLoaded) {
+  if (!isLoaded || !isProfileLoaded) {
     return (
       <SafeAreaView style={styles.loadingContainer}>
 
@@ -83,9 +133,28 @@ export default function DashboardScreen() {
         showsVerticalScrollIndicator={false}
       >
 
-        {/* Header */}
+        {/* Personalized header */}
 
-        <Header />
+        <Header name={name} />
+
+        {/* Selected goals */}
+
+        {goals.length > 0 && (
+          <>
+            <Text style={styles.goalsTitle}>
+              Your personal goals
+            </Text>
+
+            {goals.map(goal => (
+              <Text
+                key={goal}
+                style={styles.goalText}
+              >
+                • {goalLabels[goal] ?? goal}
+              </Text>
+            ))}
+          </>
+        )}
 
         {/* Storage error message */}
 
@@ -191,6 +260,21 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     marginTop: 8,
     textAlign: 'center',
+  },
+
+  goalsTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: Colors.text,
+    marginTop: 24,
+    marginBottom: 12,
+  },
+
+  goalText: {
+    fontSize: 14,
+    color: Colors.textMuted,
+    lineHeight: 22,
+    marginBottom: 6,
   },
 
   errorText: {
