@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+
+import { useFocusEffect } from 'expo-router';
 
 import {
-  ScrollView,
-  StyleSheet,
-  Text,
+    ScrollView,
+    StyleSheet,
+    Text,
 } from 'react-native';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -75,34 +77,59 @@ export default function DashboardScreen() {
     storageError,
   } = useTasks();
 
-  // Retrieve saved user profile
+  // Refresh saved profile whenever Dashboard receives focus
 
-  useEffect(() => {
+  useFocusEffect(
+    useCallback(() => {
 
-    const loadUserProfile = async () => {
-      try {
-        const profile = await getUserProfile();
+      let isActive = true;
 
-        if (profile) {
-          setName(profile.name ?? '');
-          setGoals(profile.goals ?? []);
+      const loadUserProfile = async () => {
 
-          
-        } else {
-          console.warn('No saved user profile found.');
+        try {
+
+          const profile = await getUserProfile();
+
+          if (!isActive) {
+            return;
+          }
+
+          if (profile) {
+
+            setName(profile.name ?? '');
+            setGoals(profile.goals ?? []);
+
+          } else {
+
+            setName('');
+            setGoals([]);
+
+            console.warn('No saved user profile found.');
+
+          }
+
+        } catch (error) {
+
+          console.error('Error loading user profile:', error);
+
+        } finally {
+
+          if (isActive) {
+            setIsProfileLoaded(true);
+          }
+
         }
+      };
 
-      } catch (error) {
-        console.error('Error loading user profile:', error);
+      loadUserProfile();
 
-      } finally {
-        setIsProfileLoaded(true);
-      }
-    };
+      // Cleanup when leaving the Dashboard
+      return () => {
+        isActive = false;
+      };
 
-    loadUserProfile();
-
-  }, []);
+    }, [])
+  );
 
   // Loading screen
 
