@@ -1,10 +1,10 @@
 
 import {
-    Alert,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -72,7 +72,7 @@ export default function SettingsScreen() {
             description="Get to know Winsanity"
             icon="information-circle-outline"
             onPress={() => {
-              Alert.alert('About Winsanity');
+              router.push('/information/about');
             }}
           />
 
@@ -83,7 +83,7 @@ export default function SettingsScreen() {
             description="How your information is handled"
             icon="shield-checkmark-outline"
             onPress={() => {
-              Alert.alert('Privacy Policy');
+              router.push('/information/privacy');
             }}
           />
 
@@ -94,7 +94,7 @@ export default function SettingsScreen() {
             description="Understanding Winsanity's purpose"
             icon="heart-outline"
             onPress={() => {
-              Alert.alert('Mental Health Disclaimer');
+              router.push('/information/disclaimer');
             }}
           />
 

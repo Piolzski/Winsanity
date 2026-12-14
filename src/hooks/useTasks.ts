@@ -5,8 +5,8 @@ import { Alert } from 'react-native';
 
 import type { Task } from '@/types/task';
 import {
-    formatDate,
-    getStartOfWeek,
+  formatDate,
+  getStartOfWeek,
 } from '@/utils/dateUtils';
 
 const STORAGE_KEY = 'winsanity_tasks';
