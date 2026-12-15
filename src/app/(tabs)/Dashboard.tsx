@@ -7,6 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  View,
 } from 'react-native';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -41,21 +42,28 @@ const goalLabels: Record<string, string> = {
 };
 
 // Component function
+
 export default function DashboardScreen() {
 
   // 1. User profile states
 
   const [name, setName] = useState('');
   const [goals, setGoals] = useState<string[]>([]);
-  const [isProfileLoaded, setIsProfileLoaded] = useState(false);
+
+  const [isProfileLoaded, setIsProfileLoaded] =
+    useState(false);
 
   // 2. Task management
 
   const {
     selectedDate,
-    selectedDateKey,
-    todayKey,
     weekStart,
+
+    isToday,
+    isFutureDate,
+    isPastDate,
+    canCompleteTasks,
+
     changeWeek,
     selectDate,
     goToToday,
@@ -78,6 +86,7 @@ export default function DashboardScreen() {
 
     isLoaded,
     storageError,
+
   } = useTasks();
 
   // 3. Daily essentials management
@@ -90,6 +99,7 @@ export default function DashboardScreen() {
     completedEssentials,
     isEssentialCompleted,
     toggleEssentialCompletion,
+
   } = useEssentials(selectedDate);
 
   // 4. Refresh saved profile whenever
@@ -120,7 +130,9 @@ export default function DashboardScreen() {
             setName('');
             setGoals([]);
 
-            console.warn('No saved user profile found.');
+            console.warn(
+              'No saved user profile found.'
+            );
 
           }
 
@@ -134,7 +146,9 @@ export default function DashboardScreen() {
         } finally {
 
           if (isActive) {
+
             setIsProfileLoaded(true);
+
           }
 
         }
@@ -152,7 +166,9 @@ export default function DashboardScreen() {
   // 5. Loading screen
 
   if (!isLoaded || !isProfileLoaded) {
+
     return (
+
       <SafeAreaView style={styles.loadingContainer}>
 
         <Text style={styles.loadingTitle}>
@@ -164,12 +180,15 @@ export default function DashboardScreen() {
         </Text>
 
       </SafeAreaView>
+
     );
+
   }
 
   // 6. Main application
 
   return (
+
     <SafeAreaView style={styles.container}>
 
       <ScrollView
@@ -185,28 +204,36 @@ export default function DashboardScreen() {
         {/* Selected goals */}
 
         {goals.length > 0 && (
+
           <>
+
             <Text style={styles.goalsTitle}>
               Your personal goals
             </Text>
 
             {goals.map(goal => (
+
               <Text
                 key={goal}
                 style={styles.goalText}
               >
                 • {goalLabels[goal] ?? goal}
               </Text>
+
             ))}
+
           </>
+
         )}
 
         {/* Storage error message */}
 
         {storageError !== '' && (
+
           <Text style={styles.errorText}>
             {storageError}
           </Text>
+
         )}
 
         {/* Weekly calendar */}
@@ -242,46 +269,102 @@ export default function DashboardScreen() {
         {/* Task section */}
 
         <Text style={styles.sectionTitle}>
-          {selectedDateKey === todayKey
+
+          {isToday
             ? 'Small steps for today'
-            : 'Small steps for this day'}
+            : isFutureDate
+              ? 'Small steps ahead'
+              : 'Small steps from this day'}
+
         </Text>
+
+        {/* Future date information */}
+
+        {isFutureDate && (
+
+          <View style={styles.dateNotice}>
+
+            <Text style={styles.dateNoticeTitle}>
+              Planning ahead
+            </Text>
+
+            <Text style={styles.dateNoticeText}>
+              You can plan your small steps in advance.
+              They'll be ready for you when the day
+              arrives. There's no need to rush.
+            </Text>
+
+          </View>
+
+        )}
+
+        {/* Past date information */}
+
+        {isPastDate && (
+
+          <View style={styles.dateNotice}>
+
+            <Text style={styles.dateNoticeTitle}>
+              Looking back
+            </Text>
+
+            <Text style={styles.dateNoticeText}>
+              Every small effort matters, even on
+              difficult days. You can review your
+              previous steps here.
+            </Text>
+
+          </View>
+
+        )}
 
         {/* Empty state */}
 
         {dailyTasks.length === 0 && (
+
           <EmptyState />
+
         )}
 
         {/* Daily task list */}
 
-        {dailyTasks.map(task => (
-          <TaskCard
-            key={task.id}
-            task={task}
-            isEditing={editingId === task.id}
-            editingTitle={editingTitle}
-            onToggle={toggleTask}
-            onEdit={startEditing}
-            onDelete={deleteTask}
-            onEditingTitleChange={setEditingTitle}
-            onSaveEdit={saveEdit}
-            onCancelEdit={cancelEdit}
-          />
-        ))}
+                {dailyTasks.map(task => (
+            <TaskCard
+              key={task.id}
+              task={task}
+              isEditing={editingId === task.id}
+              editingTitle={editingTitle}
+
+              canComplete={canCompleteTasks}
+              canEdit={!isPastDate}
+
+              onToggle={toggleTask}
+              onEdit={startEditing}
+              onDelete={deleteTask}
+              onEditingTitleChange={setEditingTitle}
+              onSaveEdit={saveEdit}
+              onCancelEdit={cancelEdit}
+            />
+          ))}
 
         {/* Add a small step */}
 
-        <AddTask
-          newTask={newTask}
-          onChangeText={setNewTask}
-          onAddTask={addTask}
-        />
+        {!isPastDate && (
+
+          <AddTask
+            newTask={newTask}
+            onChangeText={setNewTask}
+            onAddTask={addTask}
+          />
+
+        )}
 
       </ScrollView>
 
     </SafeAreaView>
+
   );
+
 }
 
 // Screen-level styling
@@ -346,6 +429,30 @@ const styles = StyleSheet.create({
     color: Colors.text,
     marginTop: 28,
     marginBottom: 16,
+  },
+
+  // Calendar date notice
+
+  dateNotice: {
+    backgroundColor: Colors.white,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 14,
+    padding: 16,
+    marginBottom: 16,
+  },
+
+  dateNoticeTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: Colors.text,
+    marginBottom: 6,
+  },
+
+  dateNoticeText: {
+    fontSize: 13,
+    color: Colors.textMuted,
+    lineHeight: 21,
   },
 
 });

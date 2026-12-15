@@ -18,6 +18,7 @@ import {
 export function useTasks() {
 
   // 1. Storage session
+
   const storageGeneration = useRef(
     getStorageGeneration()
   );
@@ -34,6 +35,18 @@ export function useTasks() {
 
   const selectedDateKey = formatDate(selectedDate);
   const todayKey = formatDate(new Date());
+
+  // Calendar date restrictions
+
+  const isToday = selectedDateKey === todayKey;
+
+  const isFutureDate =
+    selectedDateKey > todayKey;
+
+  const isPastDate =
+    selectedDateKey < todayKey;
+
+  const canCompleteTasks = isToday;
 
   // 3. Task states
 
@@ -95,7 +108,11 @@ export function useTasks() {
         console.error('Failed to load tasks:', error);
 
         if (isMounted) {
-          setStorageError('Unable to load saved tasks.');
+
+          setStorageError(
+            'Unable to load saved tasks.'
+          );
+
         }
 
       }
@@ -135,7 +152,11 @@ export function useTasks() {
         console.error('Failed to save tasks:', error);
 
         if (isMounted) {
-          setStorageError('Unable to save your tasks.');
+
+          setStorageError(
+            'Unable to save your tasks.'
+          );
+
         }
 
       }
@@ -162,8 +183,10 @@ export function useTasks() {
   // 8. Cancel editing
 
   function cancelEdit() {
+
     setEditingId(null);
     setEditingTitle('');
+
   }
 
   // 9. Calendar navigation
@@ -187,6 +210,7 @@ export function useTasks() {
 
     cancelEdit();
     setNewTask('');
+
   }
 
   function selectDate(date: Date) {
@@ -195,6 +219,7 @@ export function useTasks() {
 
     cancelEdit();
     setNewTask('');
+
   }
 
   function goToToday() {
@@ -206,6 +231,7 @@ export function useTasks() {
 
     cancelEdit();
     setNewTask('');
+
   }
 
   // 10. Check whether task session is active
@@ -217,6 +243,7 @@ export function useTasks() {
       storageGeneration.current ===
         getStorageGeneration()
     );
+
   }
 
   // 11. Complete or uncomplete a task
@@ -225,13 +252,40 @@ export function useTasks() {
 
     if (!isActiveSession()) return;
 
+    // Always check the actual current date
+
+    const currentTodayKey = formatDate(new Date());
+
+    // Prevent completion outside today's date
+
+    if (selectedDateKey !== currentTodayKey) {
+
+      return;
+
+    }
+
     setTasks(previousTasks =>
-      previousTasks.map(task =>
-        task.id === id
-          ? { ...task, completed: !task.completed }
-          : task
-      )
+      previousTasks.map(task => {
+
+        // Only today's tasks can be completed
+
+        if (
+          task.id !== id ||
+          task.date !== currentTodayKey
+        ) {
+          return task;
+        }
+
+        return {
+
+          ...task,
+          completed: !task.completed,
+
+        };
+
+      })
     );
+
   }
 
   // 12. Create a task
@@ -242,11 +296,21 @@ export function useTasks() {
 
     if (!isActiveSession() || !title) return;
 
+    const currentTodayKey = formatDate(new Date());
+
+    // Prevent creating tasks for past dates
+
+    if (selectedDateKey < currentTodayKey) {
+      return;
+    }
+
     const task: Task = {
+
       id: Date.now(),
       title,
       completed: false,
       date: selectedDateKey,
+
     };
 
     setTasks(previousTasks => [
@@ -255,6 +319,7 @@ export function useTasks() {
     ]);
 
     setNewTask('');
+
   }
 
   // 13. Edit a task
@@ -263,8 +328,17 @@ export function useTasks() {
 
     if (!isActiveSession()) return;
 
+    const currentTodayKey = formatDate(new Date());
+
+    // Prevent editing historical tasks
+
+    if (task.date < currentTodayKey) {
+      return;
+    }
+
     setEditingId(task.id);
     setEditingTitle(task.title);
+
   }
 
   function saveEdit() {
@@ -279,15 +353,28 @@ export function useTasks() {
       return;
     }
 
+    const currentTodayKey = formatDate(new Date());
+
     setTasks(previousTasks =>
-      previousTasks.map(task =>
-        task.id === editingId
-          ? { ...task, title }
-          : task
-      )
+      previousTasks.map(task => {
+
+        if (
+          task.id !== editingId ||
+          task.date < currentTodayKey
+        ) {
+          return task;
+        }
+
+        return {
+          ...task,
+          title,
+        };
+
+      })
     );
 
     cancelEdit();
+
   }
 
   // 14. Delete a task
@@ -312,7 +399,9 @@ export function useTasks() {
             if (!isActiveSession()) return;
 
             setTasks(previousTasks =>
-              previousTasks.filter(task => task.id !== id)
+              previousTasks.filter(
+                task => task.id !== id
+              )
             );
 
             if (editingId === id) {
@@ -323,6 +412,7 @@ export function useTasks() {
         },
       ]
     );
+
   }
 
   // 15. Reset local task state
@@ -336,6 +426,7 @@ export function useTasks() {
 
     cancelEdit();
     goToToday();
+
   }
 
   // 16. Export states and functions
@@ -346,6 +437,12 @@ export function useTasks() {
     selectedDateKey,
     todayKey,
     weekStart,
+
+    isToday,
+    isFutureDate,
+    isPastDate,
+    canCompleteTasks,
+
     changeWeek,
     selectDate,
     goToToday,
@@ -372,4 +469,5 @@ export function useTasks() {
     storageError,
 
   };
+
 }

@@ -11,10 +11,18 @@ import { Colors } from '@/constants/colors';
 import type { Task } from '@/types/task';
 import { Feather } from '@expo/vector-icons';
 
+// 1. Component properties
+
 type TaskCardProps = {
   task: Task;
   isEditing: boolean;
   editingTitle: string;
+
+  // Calendar restrictions
+
+  canComplete: boolean;
+  canEdit: boolean;
+
   onToggle: (id: number) => void;
   onEdit: (task: Task) => void;
   onDelete: (id: number) => void;
@@ -23,10 +31,16 @@ type TaskCardProps = {
   onCancelEdit: () => void;
 };
 
+// 2. Component function
+
 export default function TaskCard({
   task,
   isEditing,
   editingTitle,
+
+  canComplete,
+  canEdit,
+
   onToggle,
   onEdit,
   onDelete,
@@ -38,7 +52,7 @@ export default function TaskCard({
   return (
     <View style={styles.container}>
 
-      {isEditing ? (
+      {isEditing && canEdit ? (
 
         <View style={styles.editContainer}>
 
@@ -69,11 +83,15 @@ export default function TaskCard({
             <Pressable
               style={[
                 styles.saveButton,
-                !editingTitle.trim() && styles.disabledButton,
+                !editingTitle.trim() &&
+                  styles.disabledButton,
               ]}
               onPress={onSaveEdit}
               disabled={!editingTitle.trim()}
               accessibilityRole="button"
+              accessibilityState={{
+                disabled: !editingTitle.trim(),
+              }}
             >
               <Text style={styles.saveText}>
                 Save
@@ -92,11 +110,19 @@ export default function TaskCard({
 
           <Pressable
             style={styles.taskMain}
-            onPress={() => onToggle(task.id)}
+            onPress={() => {
+
+              if (!canComplete) return;
+
+              onToggle(task.id);
+
+            }}
+            disabled={!canComplete}
             accessibilityRole="checkbox"
             accessibilityLabel={task.title}
             accessibilityState={{
               checked: task.completed,
+              disabled: !canComplete,
             }}
           >
 
@@ -104,6 +130,8 @@ export default function TaskCard({
               style={[
                 styles.checkbox,
                 task.completed && styles.checked,
+                !canComplete &&
+                  styles.disabledCheckbox,
               ]}
             >
 
@@ -120,7 +148,8 @@ export default function TaskCard({
             <Text
               style={[
                 styles.taskText,
-                task.completed && styles.completedText,
+                task.completed &&
+                  styles.completedText,
               ]}
             >
               {task.title}
@@ -130,18 +159,22 @@ export default function TaskCard({
 
           {/* Edit task */}
 
-          <Pressable
-            style={styles.iconButton}
-            onPress={() => onEdit(task)}
-            accessibilityRole="button"
-            accessibilityLabel={`Edit ${task.title}`}
-          >
-            <Feather
-              name="edit-2"
-              size={17}
-              color={Colors.textSecondary}
-            />
-          </Pressable>
+          {canEdit && (
+
+            <Pressable
+              style={styles.iconButton}
+              onPress={() => onEdit(task)}
+              accessibilityRole="button"
+              accessibilityLabel={`Edit ${task.title}`}
+            >
+              <Feather
+                name="edit-2"
+                size={17}
+                color={Colors.textSecondary}
+              />
+            </Pressable>
+
+          )}
 
           {/* Delete task */}
 
@@ -165,6 +198,8 @@ export default function TaskCard({
     </View>
   );
 }
+
+// 3. Component styling
 
 const styles = StyleSheet.create({
 
@@ -200,6 +235,12 @@ const styles = StyleSheet.create({
   checked: {
     backgroundColor: Colors.secondary,
     borderColor: Colors.secondary,
+  },
+
+  // Disabled checkbox for past and future dates
+
+  disabledCheckbox: {
+    opacity: 0.45,
   },
 
   taskText: {

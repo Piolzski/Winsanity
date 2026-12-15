@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
 // Components
+import NotificationSettings from '@/components/NotificationSettings';
 import SettingsItem from '@/components/SettingsItem';
 
 // Custom hooks
@@ -255,6 +256,14 @@ export default function SettingsScreen() {
           pressure to complete everything. Go at your
           own pace.
         </Text>
+
+        {/* Notifications section */}
+
+        <Text style={styles.sectionTitle}>
+          Notifications
+        </Text>
+
+        <NotificationSettings />
 
         {/* About section */}
 

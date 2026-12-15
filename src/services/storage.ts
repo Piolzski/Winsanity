@@ -3,12 +3,25 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { Task } from '@/types/task';
 
+// Notification service
+
+import {
+  cancelAllDailyReminders,
+} from '@/services/notificationService';
+
+// Notification operation queue
+
+import {
+  queueNotificationOperation,
+} from '@/services/notificationQueue';
+
 // 1. Storage keys
 
 export const STORAGE_KEYS = {
   USER_PROFILE: '@winsanity:user_profile',
   TASKS: 'winsanity_tasks',
   ESSENTIALS: '@winsanity:essentials',
+  NOTIFICATIONS: '@winsanity:notifications',
 };
 
 // 2. User profile interface
@@ -78,7 +91,9 @@ export function queueOperation(
 // Wait for pending storage operations
 
 export const waitForStorage = async (): Promise<void> => {
+
   await storageQueue;
+
 };
 
 // 7. Save user profile
@@ -155,7 +170,9 @@ export const getSavedTasks =
     const parsedTasks = JSON.parse(data);
 
     if (!Array.isArray(parsedTasks)) {
+
       throw new Error('Invalid saved tasks');
+
     }
 
     return parsedTasks;
@@ -188,9 +205,18 @@ export const clearAllData = async (): Promise<void> => {
 
   storageGeneration += 1;
 
-  // Queue removal before notifying subscribers
+  // Queue notification cleanup
 
-  const resetOperation = queueOperation(async () => {
+  const notificationReset =
+    queueNotificationOperation(async () => {
+
+      await cancelAllDailyReminders();
+
+    });
+
+  // Queue storage cleanup separately
+
+  const storageReset = queueOperation(async () => {
 
     await AsyncStorage.multiRemove(
       Object.values(STORAGE_KEYS)
@@ -202,7 +228,11 @@ export const clearAllData = async (): Promise<void> => {
 
   notifyStorageGenerationChange();
 
-  // Wait until storage removal finishes
+  // Wait for both cleanup operations
 
-  await resetOperation;
+  await Promise.all([
+    notificationReset,
+    storageReset,
+  ]);
+
 };
