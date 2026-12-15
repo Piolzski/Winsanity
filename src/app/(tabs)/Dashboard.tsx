@@ -1,24 +1,27 @@
+
 import { useCallback, useState } from 'react';
 
 import { useFocusEffect } from 'expo-router';
 
 import {
-    ScrollView,
-    StyleSheet,
-    Text,
+  ScrollView,
+  StyleSheet,
+  Text,
 } from 'react-native';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 // Components
 import AddTask from '@/components/AddTask';
+import DailyEssentials from '@/components/DailyEssentials';
 import EmptyState from '@/components/EmptyState';
 import Header from '@/components/Header';
 import ProgressCard from '@/components/ProgressCard';
 import TaskCard from '@/components/TaskCard';
 import WeeklyCalendar from '@/components/WeeklyCalendar';
 
-// Custom hook
+// Custom hooks
+import { useEssentials } from '@/hooks/useEssentials';
 import { useTasks } from '@/hooks/useTasks';
 
 // Storage service
@@ -40,13 +43,13 @@ const goalLabels: Record<string, string> = {
 // Component function
 export default function DashboardScreen() {
 
-  // User profile states
+  // 1. User profile states
 
   const [name, setName] = useState('');
   const [goals, setGoals] = useState<string[]>([]);
   const [isProfileLoaded, setIsProfileLoaded] = useState(false);
 
-  // Application states and functions
+  // 2. Task management
 
   const {
     selectedDate,
@@ -77,7 +80,20 @@ export default function DashboardScreen() {
     storageError,
   } = useTasks();
 
-  // Refresh saved profile whenever Dashboard receives focus
+  // 3. Daily essentials management
+
+  const {
+    enabledEssentials,
+    isLoaded: isEssentialsLoaded,
+    isToday: isEssentialsToday,
+    error: essentialsError,
+    completedEssentials,
+    isEssentialCompleted,
+    toggleEssentialCompletion,
+  } = useEssentials(selectedDate);
+
+  // 4. Refresh saved profile whenever
+  // Dashboard receives focus
 
   useFocusEffect(
     useCallback(() => {
@@ -110,7 +126,10 @@ export default function DashboardScreen() {
 
         } catch (error) {
 
-          console.error('Error loading user profile:', error);
+          console.error(
+            'Error loading user profile:',
+            error
+          );
 
         } finally {
 
@@ -123,7 +142,6 @@ export default function DashboardScreen() {
 
       loadUserProfile();
 
-      // Cleanup when leaving the Dashboard
       return () => {
         isActive = false;
       };
@@ -131,7 +149,7 @@ export default function DashboardScreen() {
     }, [])
   );
 
-  // Loading screen
+  // 5. Loading screen
 
   if (!isLoaded || !isProfileLoaded) {
     return (
@@ -149,7 +167,7 @@ export default function DashboardScreen() {
     );
   }
 
-  // Main application
+  // 6. Main application
 
   return (
     <SafeAreaView style={styles.container}>
@@ -202,11 +220,23 @@ export default function DashboardScreen() {
           onGoToToday={goToToday}
         />
 
-        {/* Daily progress */}
+        {/* Daily task progress */}
 
         <ProgressCard
           completedCount={completedCount}
           totalCount={dailyTasks.length}
+        />
+
+        {/* Daily essentials */}
+
+        <DailyEssentials
+          essentials={enabledEssentials}
+          isLoaded={isEssentialsLoaded}
+          isToday={isEssentialsToday}
+          error={essentialsError}
+          completedEssentials={completedEssentials}
+          isEssentialCompleted={isEssentialCompleted}
+          onToggle={toggleEssentialCompletion}
         />
 
         {/* Task section */}

@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 
 import {
@@ -9,17 +10,19 @@ import {
 
 import { Redirect } from 'expo-router';
 
+// Storage service
 import { isOnboardingCompleted } from '@/services/storage';
 
+// Shared colors
 import { Colors } from '@/constants/colors';
 
+// Shared theme
 import {
   FontFamily,
   FontSize,
   Spacing,
 } from '@/constants/theme';
 
-// Component function
 export default function Index() {
 
   // State management
@@ -31,19 +34,24 @@ export default function Index() {
   // Check saved onboarding status
   useEffect(() => {
 
-    const checkOnboarding = async () => {
+    async function checkOnboarding() {
+
       try {
+
         const completed = await isOnboardingCompleted();
 
         setHasCompletedOnboarding(completed);
 
       } catch (error) {
+
         console.error('Error checking onboarding:', error);
 
       } finally {
+
         setIsLoading(false);
+
       }
-    };
+    }
 
     checkOnboarding();
 
@@ -72,7 +80,7 @@ export default function Index() {
     return <Redirect href="/Dashboard" />;
   }
 
-  // First-time user
+  // First-time or reset user
   return <Redirect href="/onboarding/welcome" />;
 }
 

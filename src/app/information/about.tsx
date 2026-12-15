@@ -1,9 +1,9 @@
 
 import {
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
@@ -374,6 +374,14 @@ export default function AboutScreen() {
           life is not a race, healing is not
           a competition, and progress does
           not have to be perfect to be meaningful.
+        </Text>
+
+
+         <Text style={styles.developerParagraph}>
+          in our language (cebuano) Padayon lang, ayaw og kahadlok sa panaw,
+Walay pagsulay nga dili molabay,
+Bisan kapila matumba, mobangon kanunay,
+Salamat, Ginoo, sa kusog ug grasya nga Imong gihatag matag adlaw nga milabay.
         </Text>
 
         <Text style={styles.closingMessage}>

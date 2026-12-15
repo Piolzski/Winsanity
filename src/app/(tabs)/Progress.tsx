@@ -1,3 +1,4 @@
+
 import {
   ActivityIndicator,
   ScrollView,
@@ -11,8 +12,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 // Components
 import StatisticsCard from '@/components/StatisticsCard';
 import WeeklyActivityChart from '@/components/WeeklyActivityChart';
+import WeeklyEssentialChart from '@/components/WeeklyEssentialChart';
 
-// Custom hook
+// Custom hooks
+import { useEssentialProgress } from '@/hooks/useEssentialProgress';
 import { useProgress } from '@/hooks/useProgress';
 
 // Shared colors
@@ -20,7 +23,7 @@ import { Colors } from '@/constants/colors';
 
 export default function ProgressScreen() {
 
-  // Retrieve progress statistics
+  // 1. Regular task statistics
 
   const {
     isLoaded,
@@ -34,14 +37,33 @@ export default function ProgressScreen() {
     weeklyCompletedCount,
   } = useProgress();
 
-  // Debug weekly activity data
+  // 2. Daily Essentials statistics
 
-console.log('Weekly Activity:', weeklyActivity);
-console.log('Weekly Completed:', weeklyCompletedCount);
-console.log('Progress Loaded:', isLoaded);
-console.log('Storage Error:', storageError);
+  const {
+    isLoaded: isEssentialsLoaded,
+    error: essentialsError,
+    completedToday,
+    activeDays: essentialActiveDays,
+    enabledCount,
+    weeklyActivity: essentialWeeklyActivity,
+    weeklyCompletedCount: essentialWeeklyCompletedCount,
+  } = useEssentialProgress();
 
-  // Loading screen
+  // 3. Task storage error
+
+  if (storageError) {
+    return (
+      <SafeAreaView style={styles.loadingContainer}>
+
+        <Text style={styles.errorText}>
+          {storageError}
+        </Text>
+
+      </SafeAreaView>
+    );
+  }
+
+  // 4. Loading screen
 
   if (!isLoaded) {
     return (
@@ -60,21 +82,7 @@ console.log('Storage Error:', storageError);
     );
   }
 
-  // Storage error
-
-  if (storageError) {
-    return (
-      <SafeAreaView style={styles.loadingContainer}>
-
-        <Text style={styles.errorText}>
-          {storageError}
-        </Text>
-
-      </SafeAreaView>
-    );
-  }
-
-  // Main progress screen
+  // 5. Main progress screen
 
   return (
     <SafeAreaView style={styles.container}>
@@ -94,7 +102,7 @@ console.log('Storage Error:', storageError);
           Every small win matters.
         </Text>
 
-        {/* Statistics section */}
+        {/* Regular task statistics */}
 
         <Text style={styles.sectionTitle}>
           Your small wins
@@ -152,7 +160,7 @@ console.log('Storage Error:', storageError);
 
         </View>
 
-        {/* Weekly activity section */}
+        {/* Regular weekly activity */}
 
         <Text style={styles.sectionTitle}>
           Weekly Activity
@@ -163,13 +171,150 @@ console.log('Storage Error:', storageError);
           weeklyCompletedCount={weeklyCompletedCount}
         />
 
+        {/* Daily Essentials section */}
+
+        <Text style={styles.sectionTitle}>
+          Daily Essentials
+        </Text>
+
+        <Text style={styles.sectionDescription}>
+          Taking care of yourself matters just as much
+          as completing your tasks.
+        </Text>
+
+        {/* Daily Essentials error state */}
+
+        {essentialsError ? (
+
+          <View style={styles.messageCard}>
+
+            <Text style={styles.errorText}>
+              {essentialsError}
+            </Text>
+
+          </View>
+
+        ) : !isEssentialsLoaded ? (
+
+          <View style={styles.messageCard}>
+
+            <ActivityIndicator
+              size="small"
+              color={Colors.primary}
+            />
+
+            <Text style={styles.messageText}>
+              Loading your self-care progress...
+            </Text>
+
+          </View>
+
+        ) : (
+
+          <>
+
+            {/* Disabled essentials notice */}
+
+            {enabledCount === 0 && (
+
+              <View style={styles.messageCard}>
+
+                <Text style={styles.messageTitle}>
+                  Go at your own pace
+                </Text>
+
+                <Text style={styles.messageText}>
+                  You currently have no Daily Essentials
+                  enabled. You can enable them anytime
+                  in Settings if you wish.
+                </Text>
+
+              </View>
+
+            )}
+
+            {/* Daily Essentials statistics */}
+
+            <View style={styles.statisticsContainer}>
+
+              {/* First row */}
+
+              <View style={styles.statisticsRow}>
+
+                <StatisticsCard
+                  title="Completed today"
+                  value={completedToday}
+                  icon="heart-outline"
+                />
+
+                <StatisticsCard
+                  title="Completed this week"
+                  value={essentialWeeklyCompletedCount}
+                  icon="checkmark-circle-outline"
+                />
+
+              </View>
+
+              {/* Second row */}
+
+              <View style={styles.statisticsRow}>
+
+                <StatisticsCard
+                  title="Self-care days this week"
+                  value={essentialActiveDays}
+                  icon="calendar-outline"
+                />
+
+                <StatisticsCard
+                  title="Enabled essentials"
+                  value={enabledCount}
+                  icon="leaf-outline"
+                />
+
+              </View>
+
+            </View>
+
+            {/* Weekly self-care activity */}
+
+            <Text style={styles.sectionTitle}>
+              Weekly Self-Care Activity
+            </Text>
+
+            <WeeklyEssentialChart
+              activity={essentialWeeklyActivity}
+              weeklyCompletedCount={
+                essentialWeeklyCompletedCount
+              }
+            />
+
+          </>
+
+        )}
+
+        {/* Gentle encouragement */}
+
+        <View style={styles.footer}>
+
+          <Text style={styles.footerText}>
+            Progress looks different for everyone.
+            Celebrate the little things and remember
+            that showing up for yourself is already a win.
+          </Text>
+
+          <Text style={styles.footerMotto}>
+            One small win at a time.
+          </Text>
+
+        </View>
+
       </ScrollView>
 
     </SafeAreaView>
   );
 }
 
-// Screen-level styling
+// 6. Screen-level styling
 
 const styles = StyleSheet.create({
 
@@ -211,6 +356,14 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
 
+  sectionDescription: {
+    fontSize: 14,
+    fontFamily: 'Nunito_400Regular',
+    color: Colors.textMuted,
+    lineHeight: 21,
+    marginBottom: 16,
+  },
+
   statisticsContainer: {
     gap: 12,
   },
@@ -220,9 +373,57 @@ const styles = StyleSheet.create({
     gap: 12,
   },
 
+  messageCard: {
+    backgroundColor: Colors.white,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 16,
+    padding: 20,
+    alignItems: 'center',
+    marginBottom: 16,
+    gap: 8,
+  },
+
+  messageTitle: {
+    fontSize: 16,
+    fontFamily: 'Nunito_700Bold',
+    color: Colors.primary,
+    textAlign: 'center',
+  },
+
+  messageText: {
+    fontSize: 13,
+    fontFamily: 'Nunito_400Regular',
+    color: Colors.textMuted,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+
   errorText: {
     fontSize: 15,
     color: Colors.error,
+    textAlign: 'center',
+  },
+
+  footer: {
+    marginTop: 32,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+    gap: 12,
+  },
+
+  footerText: {
+    fontSize: 13,
+    fontFamily: 'Nunito_400Regular',
+    color: Colors.textMuted,
+    textAlign: 'center',
+    lineHeight: 21,
+  },
+
+  footerMotto: {
+    fontSize: 14,
+    fontFamily: 'Nunito_700Bold',
+    color: Colors.primary,
     textAlign: 'center',
   },
 

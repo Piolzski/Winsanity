@@ -7,8 +7,8 @@ import { useFocusEffect } from 'expo-router';
 import type { Task } from '@/types/task';
 
 import {
-    formatDate,
-    getStartOfWeek,
+  formatDate,
+  getStartOfWeek,
 } from '@/utils/dateUtils';
 
 // Existing task storage key

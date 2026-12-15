@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 
 import {
@@ -16,11 +17,11 @@ import {
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { saveUserProfile } from '@/services/storage';
-
+// Components
 import PrimaryButton from '../../components/PrimaryButton';
 
-// Personalization options
+// 1. Personalization options
+
 const goals = [
   {
     id: 'routine',
@@ -48,21 +49,27 @@ const goals = [
   },
 ];
 
-// Component function
+// 2. Component function
+
 export default function PersonalizationScreen() {
+
   const router = useRouter();
 
   // Retrieve user information
+
   const { name } = useLocalSearchParams<{
     name: string;
   }>();
 
-  // State management
-  const [selectedGoals, setSelectedGoals] = useState<string[]>([]);
-  const [isSaving, setIsSaving] = useState(false);
+  // 3. State management
 
-  // Goal selection handler
+  const [selectedGoals, setSelectedGoals] =
+    useState<string[]>([]);
+
+  // 4. Goal selection handler
+
   const toggleGoal = (goalId: string) => {
+
     setSelectedGoals((previous) =>
       previous.includes(goalId)
         ? previous.filter((id) => id !== goalId)
@@ -70,11 +77,14 @@ export default function PersonalizationScreen() {
     );
   };
 
-  // Save user information and navigate
-  const handleContinue = async () => {
-    if (isSaving) return;
+  // 5. Continue to Daily Essentials
+
+  const handleContinue = () => {
+
+    // Validate preferred name
 
     if (!name?.trim()) {
+
       Alert.alert(
         'Preferred name required',
         'Please go back and enter your preferred name.'
@@ -83,33 +93,19 @@ export default function PersonalizationScreen() {
       return;
     }
 
-    try {
-      setIsSaving(true);
+    // Pass user information and selected goals
+    // to the final onboarding screen
 
-      // Save user profile to AsyncStorage
-      await saveUserProfile({
+    router.push({
+      pathname: '/onboarding/daily-essentials',
+      params: {
         name: name.trim(),
-        goals: selectedGoals,
-        onboardingCompleted: true,
-      });
-
-      console.log('User profile saved successfully');
-
-      // Navigate to dashboard
-      router.replace('/Dashboard');
-
-    } catch (error) {
-      console.error('Error saving user profile:', error);
-
-      Alert.alert(
-        'Something went wrong',
-        'Unable to save your information. Please try again.'
-      );
-
-    } finally {
-      setIsSaving(false);
-    }
+        goals: JSON.stringify(selectedGoals),
+      },
+    });
   };
+
+  // 6. Main screen
 
   return (
     <SafeAreaView style={styles.container}>
@@ -120,22 +116,28 @@ export default function PersonalizationScreen() {
       >
 
         {/* Back Button */}
+
         <Pressable
           style={styles.backButton}
           onPress={() => router.back()}
-          disabled={isSaving}
         >
-          <Text style={styles.backText}>← Back</Text>
+          <Text style={styles.backText}>
+            ← Back
+          </Text>
         </Pressable>
 
         {/* Progress Indicator */}
+
         <View style={styles.progressContainer}>
+
           <View style={styles.progressActive} />
           <View style={styles.progressActive} />
           <View style={styles.progressInactive} />
+
         </View>
 
         {/* Header */}
+
         <Text style={styles.title}>
           What would you like to work on?
         </Text>
@@ -146,31 +148,35 @@ export default function PersonalizationScreen() {
         </Text>
 
         {/* Goal Options */}
+
         <View style={styles.goalsContainer}>
 
           {goals.map((goal) => {
-            const isSelected = selectedGoals.includes(goal.id);
+
+            const isSelected =
+              selectedGoals.includes(goal.id);
 
             return (
+
               <Pressable
                 key={goal.id}
                 accessibilityRole="checkbox"
                 accessibilityState={{
                   checked: isSelected,
-                  disabled: isSaving,
                 }}
-                disabled={isSaving}
                 onPress={() => toggleGoal(goal.id)}
                 style={[
                   styles.goalCard,
-                  isSelected && styles.goalCardSelected,
+                  isSelected &&
+                    styles.goalCardSelected,
                 ]}
               >
 
                 <Text
                   style={[
                     styles.goalText,
-                    isSelected && styles.goalTextSelected,
+                    isSelected &&
+                      styles.goalTextSelected,
                   ]}
                 >
                   {goal.title}
@@ -179,15 +185,21 @@ export default function PersonalizationScreen() {
                 <View
                   style={[
                     styles.checkbox,
-                    isSelected && styles.checkboxSelected,
+                    isSelected &&
+                      styles.checkboxSelected,
                   ]}
                 >
+
                   {isSelected && (
-                    <Text style={styles.checkmark}>✓</Text>
+                    <Text style={styles.checkmark}>
+                      ✓
+                    </Text>
                   )}
+
                 </View>
 
               </Pressable>
+
             );
           })}
 
@@ -196,13 +208,12 @@ export default function PersonalizationScreen() {
       </ScrollView>
 
       {/* Footer */}
+
       <View style={styles.footer}>
 
         <PrimaryButton
           title="Continue"
           onPress={handleContinue}
-          loading={isSaving}
-          disabled={isSaving}
         />
 
         <Text style={styles.footerText}>
@@ -215,7 +226,8 @@ export default function PersonalizationScreen() {
   );
 }
 
-// Screen styling
+// 7. Screen styling
+
 const styles = StyleSheet.create({
 
   container: {

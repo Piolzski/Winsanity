@@ -1,19 +1,28 @@
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 
 import type { Task } from '@/types/task';
+
 import {
   formatDate,
   getStartOfWeek,
 } from '@/utils/dateUtils';
 
-const STORAGE_KEY = 'winsanity_tasks';
+import {
+  getSavedTasks,
+  getStorageGeneration,
+  saveTasks,
+} from '@/services/storage';
 
 export function useTasks() {
 
-  // 1. Calendar states
+  // 1. Storage session
+  const storageGeneration = useRef(
+    getStorageGeneration()
+  );
+
+  // 2. Calendar states
 
   const [selectedDate, setSelectedDate] = useState(
     () => new Date()
@@ -26,57 +35,45 @@ export function useTasks() {
   const selectedDateKey = formatDate(selectedDate);
   const todayKey = formatDate(new Date());
 
-  // 2. Task states
+  // 3. Task states
 
-  const [tasks, setTasks] = useState<Task[]>(() => [
-    {
-      id: 1,
-      title: 'Drink a glass of water',
-      completed: false,
-      date: todayKey,
-    },
-    {
-      id: 2,
-      title: 'Take a short walk',
-      completed: false,
-      date: todayKey,
-    },
-    {
-      id: 3,
-      title: 'Make your bed',
-      completed: false,
-      date: todayKey,
-    },
-  ]);
+  const [tasks, setTasks] = useState<Task[]>([]);
 
   const [newTask, setNewTask] = useState('');
   const [isLoaded, setIsLoaded] = useState(false);
   const [storageError, setStorageError] = useState('');
 
-  // 3. Editing states
+  // 4. Editing states
 
   const [editingId, setEditingId] =
     useState<number | null>(null);
 
   const [editingTitle, setEditingTitle] = useState('');
 
-  // 4. Load saved tasks
+  // 5. Load saved tasks
 
   useEffect(() => {
+
+    let isMounted = true;
+
     async function loadTasks() {
+
       try {
-        const savedTasks = await AsyncStorage.getItem(
-          STORAGE_KEY
-        );
+
+        const savedTasks = await getSavedTasks();
+
+        if (!isMounted) return;
+
+        if (
+          storageGeneration.current !==
+          getStorageGeneration()
+        ) {
+          return;
+        }
 
         if (savedTasks !== null) {
-          const parsedTasks = JSON.parse(savedTasks);
 
-          if (!Array.isArray(parsedTasks)) {
-            throw new Error('Invalid saved tasks');
-          }
-
-          const migratedTasks: Task[] = parsedTasks.map(
+          const migratedTasks: Task[] = savedTasks.map(
             task => ({
               ...task,
               date: task.date || formatDate(new Date()),
@@ -84,43 +81,75 @@ export function useTasks() {
           );
 
           setTasks(migratedTasks);
+
+        } else {
+
+          setTasks([]);
+
         }
 
         setIsLoaded(true);
 
       } catch (error) {
+
         console.error('Failed to load tasks:', error);
-        setStorageError('Unable to load saved tasks.');
+
+        if (isMounted) {
+          setStorageError('Unable to load saved tasks.');
+        }
+
       }
     }
 
     loadTasks();
+
+    return () => {
+      isMounted = false;
+    };
+
   }, []);
 
-  // 5. Automatically save tasks
+  // 6. Automatically save tasks
 
   useEffect(() => {
+
     if (!isLoaded) return;
 
-    async function saveTasks() {
+    let isMounted = true;
+
+    async function persistTasks() {
+
       try {
-        await AsyncStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify(tasks)
+
+        await saveTasks(
+          tasks,
+          storageGeneration.current
         );
 
-        setStorageError('');
+        if (isMounted) {
+          setStorageError('');
+        }
 
       } catch (error) {
+
         console.error('Failed to save tasks:', error);
-        setStorageError('Unable to save your tasks.');
+
+        if (isMounted) {
+          setStorageError('Unable to save your tasks.');
+        }
+
       }
     }
 
-    saveTasks();
+    persistTasks();
+
+    return () => {
+      isMounted = false;
+    };
+
   }, [tasks, isLoaded]);
 
-  // 6. Filter daily tasks
+  // 7. Filter daily tasks
 
   const dailyTasks = tasks.filter(
     task => task.date === selectedDateKey
@@ -130,16 +159,17 @@ export function useTasks() {
     task => task.completed
   ).length;
 
-  // 7. Cancel editing
+  // 8. Cancel editing
 
   function cancelEdit() {
     setEditingId(null);
     setEditingTitle('');
   }
 
-  // 8. Calendar navigation
+  // 9. Calendar navigation
 
   function changeWeek(direction: number) {
+
     const nextWeek = new Date(weekStart);
 
     nextWeek.setDate(
@@ -160,12 +190,15 @@ export function useTasks() {
   }
 
   function selectDate(date: Date) {
+
     setSelectedDate(date);
+
     cancelEdit();
     setNewTask('');
   }
 
   function goToToday() {
+
     const today = new Date();
 
     setSelectedDate(today);
@@ -175,10 +208,22 @@ export function useTasks() {
     setNewTask('');
   }
 
-  // 9. Complete or uncomplete a task
+  // 10. Check whether task session is active
+
+  function isActiveSession() {
+
+    return (
+      isLoaded &&
+      storageGeneration.current ===
+        getStorageGeneration()
+    );
+  }
+
+  // 11. Complete or uncomplete a task
 
   function toggleTask(id: number) {
-    if (!isLoaded) return;
+
+    if (!isActiveSession()) return;
 
     setTasks(previousTasks =>
       previousTasks.map(task =>
@@ -189,12 +234,13 @@ export function useTasks() {
     );
   }
 
-  // 10. Create a task
+  // 12. Create a task
 
   function addTask() {
+
     const title = newTask.trim();
 
-    if (!isLoaded || !title) return;
+    if (!isActiveSession() || !title) return;
 
     const task: Task = {
       id: Date.now(),
@@ -211,17 +257,25 @@ export function useTasks() {
     setNewTask('');
   }
 
-  // 11. Edit a task
+  // 13. Edit a task
 
   function startEditing(task: Task) {
+
+    if (!isActiveSession()) return;
+
     setEditingId(task.id);
     setEditingTitle(task.title);
   }
 
   function saveEdit() {
+
     const title = editingTitle.trim();
 
-    if (!isLoaded || !title || editingId === null) {
+    if (
+      !isActiveSession() ||
+      !title ||
+      editingId === null
+    ) {
       return;
     }
 
@@ -236,10 +290,11 @@ export function useTasks() {
     cancelEdit();
   }
 
-  // 12. Delete a task
+  // 14. Delete a task
 
   function deleteTask(id: number) {
-    if (!isLoaded) return;
+
+    if (!isActiveSession()) return;
 
     Alert.alert(
       'Remove this small step?',
@@ -253,6 +308,9 @@ export function useTasks() {
           text: 'Remove',
           style: 'destructive',
           onPress: () => {
+
+            if (!isActiveSession()) return;
+
             setTasks(previousTasks =>
               previousTasks.filter(task => task.id !== id)
             );
@@ -260,15 +318,30 @@ export function useTasks() {
             if (editingId === id) {
               cancelEdit();
             }
+
           },
         },
       ]
     );
   }
 
-  // 13. Export states and functions
+  // 15. Reset local task state
+
+  function resetTasks() {
+
+    setIsLoaded(false);
+    setTasks([]);
+    setNewTask('');
+    setStorageError('');
+
+    cancelEdit();
+    goToToday();
+  }
+
+  // 16. Export states and functions
 
   return {
+
     selectedDate,
     selectedDateKey,
     todayKey,
@@ -293,7 +366,10 @@ export function useTasks() {
     saveEdit,
     cancelEdit,
 
+    resetTasks,
+
     isLoaded,
     storageError,
+
   };
 }
