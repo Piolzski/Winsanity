@@ -1,23 +1,32 @@
 
 import {
-    Pressable,
-    StyleSheet,
-    Text,
-    View,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 
 import { Feather } from '@expo/vector-icons';
 
-import { Colors } from '../constants/colors';
-import type { Task } from '../types/task';
+import { Colors } from '@/constants/colors';
 
 import {
-    formatDate,
-    formatDisplayDate,
-    getWeekDays,
-} from '../utils/dateUtils';
+  FontFamily,
+  FontSize,
+  Radius,
+  Sizes,
+  Spacing,
+} from '@/constants/theme';
 
-// Component properties
+import type { Task } from '@/types/task';
+
+import {
+  formatDate,
+  formatDisplayDate,
+  getWeekDays,
+} from '@/utils/dateUtils';
+
+// 1. Component properties
 
 type WeeklyCalendarProps = {
   selectedDate: Date;
@@ -28,7 +37,7 @@ type WeeklyCalendarProps = {
   onGoToToday: () => void;
 };
 
-// Weekly calendar component
+// 2. Weekly calendar component
 
 export default function WeeklyCalendar({
   selectedDate,
@@ -58,7 +67,10 @@ export default function WeeklyCalendar({
 
       <View style={styles.header}>
 
-        <Text style={styles.monthTitle}>
+        <Text
+          style={styles.monthTitle}
+          accessibilityRole="header"
+        >
           {monthTitle}
         </Text>
 
@@ -67,7 +79,10 @@ export default function WeeklyCalendar({
           {/* Previous week */}
 
           <Pressable
-            style={styles.navigationButton}
+            style={({ pressed }) => [
+              styles.navigationButton,
+              pressed && styles.pressedButton,
+            ]}
             onPress={() => onChangeWeek(-1)}
             accessibilityRole="button"
             accessibilityLabel="Previous week"
@@ -82,7 +97,10 @@ export default function WeeklyCalendar({
           {/* Next week */}
 
           <Pressable
-            style={styles.navigationButton}
+            style={({ pressed }) => [
+              styles.navigationButton,
+              pressed && styles.pressedButton,
+            ]}
             onPress={() => onChangeWeek(1)}
             accessibilityRole="button"
             accessibilityLabel="Next week"
@@ -126,10 +144,11 @@ export default function WeeklyCalendar({
           return (
             <Pressable
               key={dateKey}
-              style={[
+              style={({ pressed }) => [
                 styles.dayButton,
                 isToday && styles.todayDay,
                 isSelected && styles.selectedDay,
+                pressed && styles.pressedButton,
               ]}
               onPress={() => onSelectDate(date)}
               accessibilityRole="button"
@@ -150,6 +169,7 @@ export default function WeeklyCalendar({
                   styles.dayLabel,
                   isSelected && styles.selectedDayText,
                 ]}
+                numberOfLines={1}
               >
                 {dayLabel}
               </Text>
@@ -192,7 +212,10 @@ export default function WeeklyCalendar({
         </Text>
 
         <Pressable
-          style={styles.todayButton}
+          style={({ pressed }) => [
+            styles.todayButton,
+            pressed && styles.pressedButton,
+          ]}
           onPress={onGoToToday}
           accessibilityRole="button"
           accessibilityLabel="Return to today"
@@ -208,12 +231,12 @@ export default function WeeklyCalendar({
   );
 }
 
-// Component styles
+// 3. Component styling
 
 const styles = StyleSheet.create({
 
   container: {
-    marginTop: 28,
+    marginTop: Spacing.xl,
   },
 
   // Calendar header
@@ -222,13 +245,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: Spacing.sm,
   },
 
   monthTitle: {
     flex: 1,
-    fontSize: 19,
-    fontWeight: '600',
+    fontFamily: FontFamily.semibold,
+    fontSize: FontSize.subtitle,
     color: Colors.primary,
   },
 
@@ -238,8 +261,9 @@ const styles = StyleSheet.create({
   },
 
   navigationButton: {
-    width: 44,
-    height: 44,
+    width: Sizes.minTouchTarget,
+    height: Sizes.minTouchTarget,
+    borderRadius: Radius.md,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -248,20 +272,20 @@ const styles = StyleSheet.create({
 
   weekRow: {
     flexDirection: 'row',
-    gap: 4,
+    gap: Spacing.xs,
   },
 
   dayButton: {
     flex: 1,
     minWidth: 0,
-    minHeight: 76,
-    borderRadius: 14,
-    borderWidth: 1,
+    minHeight: 80,
+    borderRadius: Radius.md,
+    borderWidth: 1.5,
     borderColor: 'transparent',
     backgroundColor: Colors.card,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 10,
+    paddingVertical: Spacing.sm,
   },
 
   todayDay: {
@@ -274,14 +298,15 @@ const styles = StyleSheet.create({
   },
 
   dayLabel: {
-    fontSize: 10,
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.caption,
     color: Colors.textSecondary,
-    marginBottom: 6,
+    marginBottom: Spacing.xs,
   },
 
   dayNumber: {
-    fontSize: 17,
-    fontWeight: '600',
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.body,
     color: Colors.primary,
   },
 
@@ -292,11 +317,11 @@ const styles = StyleSheet.create({
   // Task indicators
 
   taskDot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
+    width: 5,
+    height: 5,
+    borderRadius: Radius.round,
     backgroundColor: 'transparent',
-    marginTop: 6,
+    marginTop: Spacing.sm,
   },
 
   visibleDot: {
@@ -304,7 +329,7 @@ const styles = StyleSheet.create({
   },
 
   selectedDot: {
-    backgroundColor: Colors.progressTrack,
+    backgroundColor: Colors.white,
   },
 
   // Selected date
@@ -313,25 +338,36 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 8,
+    marginTop: Spacing.sm,
+    gap: Spacing.sm,
   },
 
   selectedDateText: {
     flex: 1,
-    fontSize: 13,
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.small,
     color: Colors.textSecondary,
   },
 
   todayButton: {
-    minHeight: 44,
+    minHeight: Sizes.minTouchTarget,
+    minWidth: Sizes.minTouchTarget,
     justifyContent: 'center',
-    paddingHorizontal: 10,
+    alignItems: 'center',
+    paddingHorizontal: Spacing.sm,
+    borderRadius: Radius.md,
   },
 
   todayText: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontFamily: FontFamily.semibold,
+    fontSize: FontSize.small,
     color: Colors.secondary,
+  },
+
+  // Interaction feedback
+
+  pressedButton: {
+    opacity: 0.7,
   },
 
 });

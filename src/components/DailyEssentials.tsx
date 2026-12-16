@@ -1,17 +1,25 @@
+
 import {
-    ActivityIndicator,
-    StyleSheet,
-    Text,
-    View,
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 
 import { Colors } from '@/constants/colors';
+
+import {
+  FontFamily,
+  FontSize,
+  Radius,
+  Spacing,
+} from '@/constants/theme';
 
 import type { Essential } from '@/types/essential';
 
 import EssentialItem from '@/components/EssentialItem';
 
-// Component properties
+// 1. Component properties
 
 interface DailyEssentialsProps {
   essentials: Essential[];
@@ -22,6 +30,8 @@ interface DailyEssentialsProps {
   isEssentialCompleted: (essentialId: string) => boolean;
   onToggle: (essentialId: string) => void;
 }
+
+// 2. Component function
 
 export default function DailyEssentials({
   essentials,
@@ -38,7 +48,10 @@ export default function DailyEssentials({
 
       {/* Section header */}
 
-      <Text style={styles.title}>
+      <Text
+        style={styles.title}
+        accessibilityRole="header"
+      >
         Daily Essentials
       </Text>
 
@@ -49,24 +62,41 @@ export default function DailyEssentials({
       {/* Error state */}
 
       {error ? (
-        <Text style={styles.subtitle}>
-          {error}
-        </Text>
+
+        <View style={styles.errorContainer}>
+
+          <Text
+            style={styles.errorText}
+            accessibilityRole="alert"
+          >
+            {error}
+          </Text>
+
+        </View>
 
       ) : !isLoaded ? (
 
         /* Loading state */
 
-        <ActivityIndicator
-          size="small"
-          color={Colors.primary}
-        />
+        <View style={styles.loadingContainer}>
+
+          <ActivityIndicator
+            size="small"
+            color={Colors.primary}
+          />
+
+          <Text style={styles.loadingText}>
+            Preparing your daily essentials...
+          </Text>
+
+        </View>
 
       ) : essentials.length === 0 ? (
 
         /* Empty state */
 
         <View style={styles.emptyContainer}>
+
           <Text style={styles.emptyTitle}>
             Take things at your own pace.
           </Text>
@@ -75,6 +105,7 @@ export default function DailyEssentials({
             Daily essentials are optional. Choose what
             works for you whenever you're ready.
           </Text>
+
         </View>
 
       ) : (
@@ -84,15 +115,23 @@ export default function DailyEssentials({
         <>
 
           {essentials.map((essential) => (
+
             <EssentialItem
               key={essential.id}
               essential={essential}
               completed={isEssentialCompleted(
                 essential.id
               )}
-              onToggle={() => onToggle(essential.id)}
+              onToggle={() => {
+
+                if (!isToday) return;
+
+                onToggle(essential.id);
+
+              }}
               disabled={!isToday}
             />
+
           ))}
 
           {/* Positive encouragement */}
@@ -113,58 +152,94 @@ export default function DailyEssentials({
   );
 }
 
-// Component styling
+// 3. Component styling
 
 const styles = StyleSheet.create({
 
   container: {
-    marginTop: 24,
-    marginBottom: 24,
+    marginTop: Spacing.lg,
+    marginBottom: Spacing.lg,
   },
 
   title: {
-    fontSize: 20,
-    fontFamily: 'Nunito_700Bold',
-    color: Colors.text,
-    marginBottom: 4,
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.subtitle,
+    color: Colors.primary,
+    marginBottom: Spacing.xs,
   },
 
   subtitle: {
-    fontSize: 14,
-    fontFamily: 'Nunito_400Regular',
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.small,
     color: Colors.textSecondary,
-    marginBottom: 16,
+    marginBottom: Spacing.md,
+    lineHeight: 22,
   },
 
   encouragement: {
-    fontSize: 14,
-    fontFamily: 'Nunito_600SemiBold',
+    fontFamily: FontFamily.semibold,
+    fontSize: FontSize.small,
     color: Colors.primary,
     textAlign: 'center',
-    marginTop: 6,
+    marginTop: Spacing.md,
+    lineHeight: 22,
   },
 
+  // Empty state
+
   emptyContainer: {
-    backgroundColor: '#F0F7F1',
-    borderRadius: 16,
-    padding: 20,
+    backgroundColor: Colors.card,
+    borderRadius: Radius.lg,
+    padding: Spacing.lg,
     alignItems: 'center',
   },
 
   emptyTitle: {
-    fontSize: 16,
-    fontFamily: 'Nunito_700Bold',
-    color: Colors.text,
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.body,
+    color: Colors.cardText,
     textAlign: 'center',
-    marginBottom: 8,
+    marginBottom: Spacing.sm,
   },
 
   emptyDescription: {
-    fontSize: 14,
-    fontFamily: 'Nunito_400Regular',
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.small,
     color: Colors.textSecondary,
     textAlign: 'center',
-    lineHeight: 21,
+    lineHeight: 22,
+  },
+
+  // Loading state
+
+  loadingContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: Spacing.lg,
+    gap: Spacing.sm,
+  },
+
+  loadingText: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.small,
+    color: Colors.textMuted,
+    textAlign: 'center',
+  },
+
+  // Error state
+
+  errorContainer: {
+    borderWidth: 1,
+    borderColor: Colors.error,
+    borderRadius: Radius.md,
+    padding: Spacing.md,
+  },
+
+  errorText: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.small,
+    color: Colors.error,
+    lineHeight: 22,
   },
 
 });

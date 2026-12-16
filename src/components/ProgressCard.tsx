@@ -1,12 +1,27 @@
 
 import { Colors } from '@/constants/colors';
-import { StyleSheet, Text, View } from 'react-native';
 
-// Component properties
+import {
+  FontFamily,
+  FontSize,
+  Radius,
+  Spacing,
+} from '@/constants/theme';
+
+import {
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+
+// 1. Component properties
+
 type ProgressCardProps = {
   completedCount: number;
   totalCount: number;
 };
+
+// 2. Component function
 
 export default function ProgressCard({
   completedCount,
@@ -14,13 +29,16 @@ export default function ProgressCard({
 }: ProgressCardProps) {
 
   // Calculate daily progress
+
   const progress =
     totalCount > 0
       ? Math.min(1, Math.max(0, completedCount / totalCount))
       : 0;
 
   // Generate encouraging messages
+
   function getMessage(): string {
+
     if (totalCount === 0) {
       return 'Start whenever you feel ready.';
     }
@@ -39,15 +57,23 @@ export default function ProgressCard({
   return (
     <View style={styles.container}>
 
-      <Text style={styles.title}>
+      {/* Card heading */}
+
+      <Text
+        style={styles.title}
+        accessibilityRole="header"
+      >
         Every little step counts.
       </Text>
+
+      {/* Encouraging message */}
 
       <Text style={styles.subtitle}>
         {getMessage()}
       </Text>
 
       {/* Progress bar */}
+
       <View
         style={styles.progressTrack}
         accessibilityRole="progressbar"
@@ -58,15 +84,18 @@ export default function ProgressCard({
           now: Math.round(progress * 100),
         }}
       >
+
         <View
           style={[
             styles.progressFill,
             { width: `${progress * 100}%` },
           ]}
         />
+
       </View>
 
       {/* Completed task counter */}
+
       <Text style={styles.progressText}>
         {completedCount} of {totalCount} small steps
       </Text>
@@ -75,45 +104,50 @@ export default function ProgressCard({
   );
 }
 
-// Component styling
+// 3. Component styling
+
 const styles = StyleSheet.create({
+
   container: {
     backgroundColor: Colors.card,
-    borderRadius: 20,
-    padding: 20,
-    marginTop: 16,
+    borderRadius: Radius.xl,
+    padding: Spacing.lg,
+    marginTop: Spacing.md,
   },
 
   title: {
-    fontSize: 17,
-    fontWeight: '600',
+    fontFamily: FontFamily.semibold,
+    fontSize: FontSize.subtitle,
     color: Colors.cardText,
   },
 
   subtitle: {
-    fontSize: 13,
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.small,
     color: Colors.textSecondary,
-    marginTop: 8,
-    lineHeight: 20,
+    marginTop: Spacing.sm,
+    lineHeight: 22,
   },
 
   progressTrack: {
-    height: 6,
+    height: 8,
     backgroundColor: Colors.progressTrack,
-    borderRadius: 10,
-    marginTop: 20,
+    borderRadius: Radius.round,
+    marginTop: Spacing.md,
     overflow: 'hidden',
   },
 
   progressFill: {
     height: '100%',
     backgroundColor: Colors.secondary,
-    borderRadius: 10,
+    borderRadius: Radius.round,
   },
 
   progressText: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    marginTop: 10,
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.small,
+    color: Colors.cardText,
+    marginTop: Spacing.sm,
   },
+
 });

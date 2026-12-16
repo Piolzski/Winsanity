@@ -1,20 +1,33 @@
 
 import {
-    Pressable,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
 
 import { Colors } from '@/constants/colors';
+
+import {
+  FontFamily,
+  FontSize,
+  Radius,
+  Sizes,
+  Spacing,
+} from '@/constants/theme';
+
 import { Feather } from '@expo/vector-icons';
+
+// 1. Component properties
 
 type AddTaskProps = {
   newTask: string;
   onChangeText: (text: string) => void;
   onAddTask: () => void;
 };
+
+// 2. Component function
 
 export default function AddTask({
   newTask,
@@ -24,12 +37,25 @@ export default function AddTask({
 
   const isEmpty = newTask.trim().length === 0;
 
+  // Validate before adding a task
+
+  const handleAddTask = () => {
+
+    if (isEmpty) return;
+
+    onAddTask();
+
+  };
+
   return (
     <View style={styles.container}>
 
       {/* Gentle introduction */}
 
-      <Text style={styles.title}>
+      <Text
+        style={styles.title}
+        accessibilityRole="header"
+      >
         Make a little space for yourself.
       </Text>
 
@@ -55,11 +81,7 @@ export default function AddTask({
           placeholderTextColor={Colors.placeholder}
           accessibilityLabel="Enter a small step"
           returnKeyType="done"
-          onSubmitEditing={() => {
-            if (!isEmpty) {
-              onAddTask();
-            }
-          }}
+          onSubmitEditing={handleAddTask}
         />
 
       </View>
@@ -70,9 +92,10 @@ export default function AddTask({
         style={({ pressed }) => [
           styles.button,
           isEmpty && styles.disabledButton,
-          pressed && !isEmpty && styles.pressedButton,
+          pressed && !isEmpty &&
+            styles.pressedButton,
         ]}
-        onPress={onAddTask}
+        onPress={handleAddTask}
         disabled={isEmpty}
         accessibilityRole="button"
         accessibilityLabel="Add a small step"
@@ -99,7 +122,7 @@ export default function AddTask({
 
         <Feather
           name="heart"
-          size={14}
+          size={16}
           color={Colors.secondary}
         />
 
@@ -113,29 +136,32 @@ export default function AddTask({
   );
 }
 
+// 3. Component styling
+
 const styles = StyleSheet.create({
 
   container: {
-    backgroundColor: '#F1F3ED',
-    borderRadius: 24,
-    padding: 20,
-    marginTop: 16,
-    marginBottom: 12,
+    backgroundColor: Colors.card,
+    borderRadius: Radius.xl,
+    padding: Spacing.lg,
+    marginTop: Spacing.md,
+    marginBottom: Spacing.md,
   },
 
   title: {
-    fontSize: 17,
-    fontWeight: '600',
+    fontFamily: FontFamily.semibold,
+    fontSize: FontSize.subtitle,
     color: Colors.cardText,
-    lineHeight: 24,
+    lineHeight: 28,
   },
 
   subtitle: {
-    fontSize: 14,
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.small,
     color: Colors.textSecondary,
-    lineHeight: 21,
-    marginTop: 6,
-    marginBottom: 18,
+    lineHeight: 22,
+    marginTop: Spacing.sm,
+    marginBottom: Spacing.md,
   },
 
   inputContainer: {
@@ -143,18 +169,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: Colors.white,
     borderWidth: 1,
-    borderColor: '#D5DDD1',
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    minHeight: 56,
-    gap: 12,
+    borderColor: Colors.textSecondary,
+    borderRadius: Radius.lg,
+    paddingHorizontal: Spacing.md,
+    minHeight: Sizes.inputHeight,
+    gap: Spacing.sm,
   },
 
   input: {
     flex: 1,
-    fontSize: 16,
+    minHeight: Sizes.inputHeight,
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.body,
     color: Colors.text,
-    paddingVertical: 16,
+    paddingVertical: Spacing.sm,
   },
 
   button: {
@@ -162,43 +190,44 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.secondary,
-    borderRadius: 16,
-    minHeight: 54,
-    padding: 16,
-    marginTop: 12,
-    gap: 8,
+    borderRadius: Radius.lg,
+    minHeight: Sizes.buttonHeight,
+    padding: Spacing.md,
+    marginTop: Spacing.md,
+    gap: Spacing.sm,
   },
 
   buttonText: {
-    fontSize: 15,
-    fontWeight: '600',
+    flexShrink: 1,
+    fontFamily: FontFamily.semibold,
+    fontSize: FontSize.body,
     color: Colors.white,
+    textAlign: 'center',
   },
 
   disabledButton: {
-    backgroundColor: '#596D55',
-    opacity: 0.8,
+    opacity: 0.5,
   },
 
   pressedButton: {
-    opacity: 0.85,
+    opacity: 0.7,
   },
 
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 20,
-    gap: 8,
+    marginTop: Spacing.lg,
+    gap: Spacing.sm,
   },
 
   footerText: {
     flexShrink: 1,
-    fontSize: 12,
-    fontStyle: 'italic',
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.small,
     color: Colors.textSecondary,
     textAlign: 'center',
-    lineHeight: 19,
+    lineHeight: 22,
   },
 
 });

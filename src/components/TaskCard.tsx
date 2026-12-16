@@ -8,6 +8,15 @@ import {
 } from 'react-native';
 
 import { Colors } from '@/constants/colors';
+
+import {
+  FontFamily,
+  FontSize,
+  Radius,
+  Sizes,
+  Spacing,
+} from '@/constants/theme';
+
 import type { Task } from '@/types/task';
 import { Feather } from '@expo/vector-icons';
 
@@ -49,12 +58,16 @@ export default function TaskCard({
   onCancelEdit,
 }: TaskCardProps) {
 
+  const canSave = editingTitle.trim().length > 0;
+
   return (
     <View style={styles.container}>
 
       {isEditing && canEdit ? (
 
         <View style={styles.editContainer}>
+
+          {/* Task editing field */}
 
           <TextInput
             style={styles.editInput}
@@ -65,32 +78,45 @@ export default function TaskCard({
             accessibilityLabel="Edit task"
             autoFocus
             returnKeyType="done"
-            onSubmitEditing={onSaveEdit}
+            onSubmitEditing={() => {
+              if (canSave && canEdit) {
+                onSaveEdit();
+              }
+            }}
           />
 
           <View style={styles.editActions}>
 
+            {/* Cancel editing */}
+
             <Pressable
-              style={styles.cancelButton}
+              style={({ pressed }) => [
+                styles.cancelButton,
+                pressed && styles.pressedButton,
+              ]}
               onPress={onCancelEdit}
               accessibilityRole="button"
+              accessibilityLabel="Cancel editing"
             >
               <Text style={styles.cancelText}>
                 Cancel
               </Text>
             </Pressable>
 
+            {/* Save changes */}
+
             <Pressable
-              style={[
+              style={({ pressed }) => [
                 styles.saveButton,
-                !editingTitle.trim() &&
-                  styles.disabledButton,
+                !canSave && styles.disabledButton,
+                pressed && styles.pressedButton,
               ]}
               onPress={onSaveEdit}
-              disabled={!editingTitle.trim()}
+              disabled={!canSave}
               accessibilityRole="button"
+              accessibilityLabel="Save task changes"
               accessibilityState={{
-                disabled: !editingTitle.trim(),
+                disabled: !canSave,
               }}
             >
               <Text style={styles.saveText}>
@@ -109,7 +135,11 @@ export default function TaskCard({
           {/* Task completion */}
 
           <Pressable
-            style={styles.taskMain}
+            style={({ pressed }) => [
+              styles.taskMain,
+              pressed && canComplete &&
+                styles.pressedButton,
+            ]}
             onPress={() => {
 
               if (!canComplete) return;
@@ -162,14 +192,17 @@ export default function TaskCard({
           {canEdit && (
 
             <Pressable
-              style={styles.iconButton}
+              style={({ pressed }) => [
+                styles.iconButton,
+                pressed && styles.pressedButton,
+              ]}
               onPress={() => onEdit(task)}
               accessibilityRole="button"
               accessibilityLabel={`Edit ${task.title}`}
             >
               <Feather
                 name="edit-2"
-                size={17}
+                size={18}
                 color={Colors.textSecondary}
               />
             </Pressable>
@@ -179,14 +212,17 @@ export default function TaskCard({
           {/* Delete task */}
 
           <Pressable
-            style={styles.iconButton}
+            style={({ pressed }) => [
+              styles.iconButton,
+              pressed && styles.pressedButton,
+            ]}
             onPress={() => onDelete(task.id)}
             accessibilityRole="button"
             accessibilityLabel={`Remove ${task.title}`}
           >
             <Feather
               name="trash-2"
-              size={17}
+              size={18}
               color={Colors.textMuted}
             />
           </Pressable>
@@ -206,30 +242,32 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: Colors.white,
     borderWidth: 1,
     borderColor: Colors.border,
-    borderRadius: 14,
-    padding: 12,
-    marginBottom: 12,
-    minHeight: 60,
+    borderRadius: Radius.lg,
+    padding: Spacing.sm,
+    marginBottom: Spacing.sm,
+    minHeight: 66,
   },
 
   taskMain: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 44,
+    minHeight: Sizes.minTouchTarget,
+    paddingLeft: Spacing.sm,
   },
 
   checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    width: 24,
+    height: 24,
+    borderRadius: Radius.round,
     borderWidth: 1.5,
-    borderColor: '#A0A0A0',
+    borderColor: Colors.textMuted,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12,
+    marginRight: Spacing.sm,
   },
 
   checked: {
@@ -245,8 +283,10 @@ const styles = StyleSheet.create({
 
   taskText: {
     flex: 1,
-    fontSize: 15,
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.body,
     color: Colors.text,
+    lineHeight: 24,
   },
 
   completedText: {
@@ -255,57 +295,78 @@ const styles = StyleSheet.create({
   },
 
   iconButton: {
-    width: 44,
-    height: 44,
+    width: Sizes.minTouchTarget,
+    height: Sizes.minTouchTarget,
+    borderRadius: Radius.md,
     justifyContent: 'center',
     alignItems: 'center',
   },
 
   editContainer: {
     flex: 1,
+    padding: Spacing.xs,
   },
 
   editInput: {
+    minHeight: Sizes.inputHeight,
     borderWidth: 1,
-    borderColor: Colors.progressTrack,
-    borderRadius: 10,
-    padding: 12,
-    fontSize: 15,
+    borderColor: Colors.textSecondary,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.body,
     color: Colors.text,
+    backgroundColor: Colors.white,
   },
 
   editActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'flex-end',
-    marginTop: 12,
-    gap: 10,
+    marginTop: Spacing.md,
+    gap: Spacing.sm,
   },
 
   cancelButton: {
-    padding: 12,
-    borderRadius: 10,
+    minHeight: Sizes.minTouchTarget,
+    minWidth: Sizes.minTouchTarget,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: Radius.md,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 
   cancelText: {
+    fontFamily: FontFamily.medium,
     color: Colors.textMuted,
-    fontSize: 14,
+    fontSize: FontSize.small,
   },
 
   saveButton: {
+    minHeight: Sizes.minTouchTarget,
+    minWidth: Sizes.minTouchTarget,
     backgroundColor: Colors.secondary,
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 10,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: Radius.md,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 
   saveText: {
+    fontFamily: FontFamily.semibold,
     color: Colors.white,
-    fontWeight: '600',
-    fontSize: 14,
+    fontSize: FontSize.small,
   },
 
   disabledButton: {
     opacity: 0.5,
+  },
+
+  pressedButton: {
+    opacity: 0.7,
   },
 
 });

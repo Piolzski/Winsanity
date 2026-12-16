@@ -1,4 +1,11 @@
+
 import { Colors } from '@/constants/colors';
+
+import {
+  FontFamily,
+  FontSize,
+  Spacing,
+} from '@/constants/theme';
 
 import {
   StyleSheet,
@@ -6,12 +13,14 @@ import {
   View,
 } from 'react-native';
 
-// Header props interface
+// 1. Header props interface
+
 interface HeaderProps {
   name?: string;
 }
 
-// Determine greeting based on local time
+// 2. Determine greeting based on local time
+
 const getGreeting = (): string => {
   const hour = new Date().getHours();
 
@@ -26,7 +35,8 @@ const getGreeting = (): string => {
   return 'Good evening';
 };
 
-// Component function
+// 3. Component function
+
 export default function Header({ name }: HeaderProps) {
 
   const greeting = getGreeting();
@@ -34,11 +44,18 @@ export default function Header({ name }: HeaderProps) {
   return (
     <View style={styles.container}>
 
+      {/* Brand label */}
+
       <Text style={styles.label}>
         YOUR DAILY COMPANION
       </Text>
 
-      <Text style={styles.title}>
+      {/* Application title */}
+
+      <Text
+        style={styles.title}
+        accessibilityRole="header"
+      >
         Winsanity.
       </Text>
 
@@ -48,6 +65,8 @@ export default function Header({ name }: HeaderProps) {
         {greeting}{name ? `, ${name}` : ''}!
       </Text>
 
+      {/* Supporting message */}
+
       <Text style={styles.subtitle}>
         One small step at a time.
       </Text>
@@ -56,38 +75,41 @@ export default function Header({ name }: HeaderProps) {
   );
 }
 
-// Component styling
+// 4. Component styling
+
 const styles = StyleSheet.create({
 
   container: {
-    marginTop: 16,
+    marginTop: Spacing.md,
   },
 
   label: {
-    fontSize: 11,
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.caption,
     letterSpacing: 1.5,
     color: Colors.textMuted,
   },
 
   title: {
-    fontSize: 38,
-    fontWeight: '700',
-    color: Colors.text,
-    marginTop: 8,
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.title,
+    color: Colors.primary,
+    marginTop: Spacing.sm,
   },
 
   greeting: {
-    fontSize: 22,
-    fontWeight: '600',
+    fontFamily: FontFamily.semibold,
+    fontSize: FontSize.subtitle,
     color: Colors.primary,
-    marginTop: 16,
+    marginTop: Spacing.md,
   },
 
   subtitle: {
-    fontSize: 15,
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.body,
     color: Colors.textMuted,
-    marginTop: 6,
-    lineHeight: 22,
+    marginTop: Spacing.xs,
+    lineHeight: 24,
   },
 
 });

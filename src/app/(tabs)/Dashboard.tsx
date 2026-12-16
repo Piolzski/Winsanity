@@ -1,9 +1,9 @@
-
 import { useCallback, useState } from 'react';
 
 import { useFocusEffect } from 'expo-router';
 
 import {
+  ActivityIndicator,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,9 +12,13 @@ import {
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Feather } from '@expo/vector-icons';
+
 // Components
+
 import AddTask from '@/components/AddTask';
 import DailyEssentials from '@/components/DailyEssentials';
+import DailyMessageCard from '@/components/DailyMessageCard';
 import EmptyState from '@/components/EmptyState';
 import Header from '@/components/Header';
 import ProgressCard from '@/components/ProgressCard';
@@ -22,16 +26,29 @@ import TaskCard from '@/components/TaskCard';
 import WeeklyCalendar from '@/components/WeeklyCalendar';
 
 // Custom hooks
+
+import { useDailyMessage } from '@/hooks/useDailyMessage';
 import { useEssentials } from '@/hooks/useEssentials';
 import { useTasks } from '@/hooks/useTasks';
 
 // Storage service
+
 import { getUserProfile } from '@/services/storage';
 
-// Shared colors
+// Shared design system
+
 import { Colors } from '@/constants/colors';
 
+import {
+  FontFamily,
+  FontSize,
+  Radius,
+  Sizes,
+  Spacing,
+} from '@/constants/theme';
+
 // Goal labels
+
 const goalLabels: Record<string, string> = {
   routine: 'Build healthier daily routines',
   confidence: 'Improve my self-confidence',
@@ -53,7 +70,11 @@ export default function DashboardScreen() {
   const [isProfileLoaded, setIsProfileLoaded] =
     useState(false);
 
-  // 2. Task management
+  // 2. Daily motivational message
+
+  const dailyMessage = useDailyMessage();
+
+  // 3. Task management
 
   const {
     selectedDate,
@@ -89,7 +110,7 @@ export default function DashboardScreen() {
 
   } = useTasks();
 
-  // 3. Daily essentials management
+  // 4. Daily Essentials management
 
   const {
     enabledEssentials,
@@ -102,7 +123,7 @@ export default function DashboardScreen() {
 
   } = useEssentials(selectedDate);
 
-  // 4. Refresh saved profile whenever
+  // 5. Refresh saved profile whenever
   // Dashboard receives focus
 
   useFocusEffect(
@@ -116,9 +137,7 @@ export default function DashboardScreen() {
 
           const profile = await getUserProfile();
 
-          if (!isActive) {
-            return;
-          }
+          if (!isActive) return;
 
           if (profile) {
 
@@ -152,6 +171,7 @@ export default function DashboardScreen() {
           }
 
         }
+
       };
 
       loadUserProfile();
@@ -163,7 +183,7 @@ export default function DashboardScreen() {
     }, [])
   );
 
-  // 5. Loading screen
+  // 6. Loading screen
 
   if (!isLoaded || !isProfileLoaded) {
 
@@ -171,11 +191,29 @@ export default function DashboardScreen() {
 
       <SafeAreaView style={styles.loadingContainer}>
 
-        <Text style={styles.loadingTitle}>
+        <Text
+          style={styles.loadingTitle}
+          accessibilityRole="header"
+        >
           Winsanity.
         </Text>
 
-        <Text style={styles.loadingSubtitle}>
+        {!storageError && (
+
+          <ActivityIndicator
+            size="small"
+            color={Colors.secondary}
+            style={styles.loadingIndicator}
+          />
+
+        )}
+
+        <Text
+          style={[
+            styles.loadingSubtitle,
+            storageError && styles.loadingError,
+          ]}
+        >
           {storageError || 'Preparing your day...'}
         </Text>
 
@@ -185,7 +223,7 @@ export default function DashboardScreen() {
 
   }
 
-  // 6. Main application
+  // 7. Main application
 
   return (
 
@@ -201,38 +239,78 @@ export default function DashboardScreen() {
 
         <Header name={name} />
 
-        {/* Selected goals */}
+        {/* Daily motivational message */}
+
+        <DailyMessageCard message={dailyMessage} />
+
+        {/* Storage error message */}
+
+        {!!storageError && (
+
+          <View style={styles.errorContainer}>
+
+            <Feather
+              name="alert-circle"
+              size={20}
+              color={Colors.error}
+            />
+
+            <Text
+              style={styles.errorText}
+              accessibilityRole="alert"
+            >
+              {storageError}
+            </Text>
+
+          </View>
+
+        )}
+
+        {/* Personal goals */}
 
         {goals.length > 0 && (
 
-          <>
+          <View style={styles.goalsContainer}>
 
-            <Text style={styles.goalsTitle}>
-              Your personal goals
+            <View style={styles.goalsHeader}>
+
+              <Feather
+                name="heart"
+                size={20}
+                color={Colors.secondary}
+              />
+
+              <Text
+                style={styles.goalsTitle}
+                accessibilityRole="header"
+              >
+                Your personal goals
+              </Text>
+
+            </View>
+
+            <Text style={styles.goalsSubtitle}>
+              A gentle reminder of what matters to you.
             </Text>
 
             {goals.map(goal => (
 
-              <Text
+              <View
                 key={goal}
-                style={styles.goalText}
+                style={styles.goalRow}
               >
-                • {goalLabels[goal] ?? goal}
-              </Text>
+
+                <View style={styles.goalDot} />
+
+                <Text style={styles.goalText}>
+                  {goalLabels[goal] ?? goal}
+                </Text>
+
+              </View>
 
             ))}
 
-          </>
-
-        )}
-
-        {/* Storage error message */}
-
-        {storageError !== '' && (
-
-          <Text style={styles.errorText}>
-            {storageError}
-          </Text>
+          </View>
 
         )}
 
@@ -254,7 +332,7 @@ export default function DashboardScreen() {
           totalCount={dailyTasks.length}
         />
 
-        {/* Daily essentials */}
+        {/* Daily Essentials */}
 
         <DailyEssentials
           essentials={enabledEssentials}
@@ -268,67 +346,73 @@ export default function DashboardScreen() {
 
         {/* Task section */}
 
-        <Text style={styles.sectionTitle}>
+        <View style={styles.taskSection}>
 
-          {isToday
-            ? 'Small steps for today'
-            : isFutureDate
-              ? 'Small steps ahead'
-              : 'Small steps from this day'}
+          <Text
+            style={styles.sectionTitle}
+            accessibilityRole="header"
+          >
 
-        </Text>
+            {isToday
+              ? 'Small steps for today'
+              : isFutureDate
+                ? 'Small steps ahead'
+                : 'Small steps from this day'}
 
-        {/* Future date information */}
+          </Text>
 
-        {isFutureDate && (
+          {/* Future date information */}
 
-          <View style={styles.dateNotice}>
+          {isFutureDate && (
 
-            <Text style={styles.dateNoticeTitle}>
-              Planning ahead
-            </Text>
+            <View style={styles.dateNotice}>
 
-            <Text style={styles.dateNoticeText}>
-              You can plan your small steps in advance.
-              They'll be ready for you when the day
-              arrives. There's no need to rush.
-            </Text>
+              <Text style={styles.dateNoticeTitle}>
+                Planning ahead
+              </Text>
 
-          </View>
+              <Text style={styles.dateNoticeText}>
+                You can plan your small steps in advance.
+                They'll be ready for you when the day
+                arrives. There's no need to rush.
+              </Text>
 
-        )}
+            </View>
 
-        {/* Past date information */}
+          )}
 
-        {isPastDate && (
+          {/* Past date information */}
 
-          <View style={styles.dateNotice}>
+          {isPastDate && (
 
-            <Text style={styles.dateNoticeTitle}>
-              Looking back
-            </Text>
+            <View style={styles.dateNotice}>
 
-            <Text style={styles.dateNoticeText}>
-              Every small effort matters, even on
-              difficult days. You can review your
-              previous steps here.
-            </Text>
+              <Text style={styles.dateNoticeTitle}>
+                Looking back
+              </Text>
 
-          </View>
+              <Text style={styles.dateNoticeText}>
+                Every small effort matters, even on
+                difficult days. You can review your
+                previous steps here.
+              </Text>
 
-        )}
+            </View>
 
-        {/* Empty state */}
+          )}
 
-        {dailyTasks.length === 0 && (
+          {/* Empty state */}
 
-          <EmptyState />
+          {dailyTasks.length === 0 && (
 
-        )}
+            <EmptyState />
 
-        {/* Daily task list */}
+          )}
 
-                {dailyTasks.map(task => (
+          {/* Daily task list */}
+
+          {dailyTasks.map(task => (
+
             <TaskCard
               key={task.id}
               task={task}
@@ -345,19 +429,22 @@ export default function DashboardScreen() {
               onSaveEdit={saveEdit}
               onCancelEdit={cancelEdit}
             />
+
           ))}
 
-        {/* Add a small step */}
+          {/* Add a small step */}
 
-        {!isPastDate && (
+          {!isPastDate && (
 
-          <AddTask
-            newTask={newTask}
-            onChangeText={setNewTask}
-            onAddTask={addTask}
-          />
+            <AddTask
+              newTask={newTask}
+              onChangeText={setNewTask}
+              onAddTask={addTask}
+            />
 
-        )}
+          )}
+
+        </View>
 
       </ScrollView>
 
@@ -367,9 +454,11 @@ export default function DashboardScreen() {
 
 }
 
-// Screen-level styling
+// 8. Screen-level styling
 
 const styles = StyleSheet.create({
+
+  // Main layout
 
   container: {
     flex: 1,
@@ -377,82 +466,156 @@ const styles = StyleSheet.create({
   },
 
   content: {
-    padding: 24,
-    paddingBottom: 40,
+    flexGrow: 1,
+    paddingHorizontal: Sizes.screenPadding,
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.xxl,
   },
+
+  // Loading screen
 
   loadingContainer: {
     flex: 1,
     backgroundColor: Colors.background,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 24,
+    padding: Sizes.screenPadding,
   },
 
   loadingTitle: {
-    fontSize: 38,
-    fontWeight: '700',
-    color: Colors.text,
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.title,
+    color: Colors.primary,
+  },
+
+  loadingIndicator: {
+    marginTop: Spacing.lg,
   },
 
   loadingSubtitle: {
-    fontSize: 15,
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.body,
     color: Colors.textMuted,
-    marginTop: 8,
+    marginTop: Spacing.md,
     textAlign: 'center',
+    lineHeight: 24,
+  },
+
+  loadingError: {
+    color: Colors.error,
+  },
+
+  // Personal goals
+
+  goalsContainer: {
+    backgroundColor: Colors.card,
+    borderRadius: Radius.lg,
+    padding: Spacing.lg,
+    marginTop: Spacing.lg,
+  },
+
+  goalsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
   },
 
   goalsTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: Colors.text,
-    marginTop: 24,
-    marginBottom: 12,
+    flex: 1,
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.subtitle,
+    color: Colors.primary,
+  },
+
+  goalsSubtitle: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.small,
+    color: Colors.textSecondary,
+    lineHeight: 22,
+    marginTop: Spacing.sm,
+    marginBottom: Spacing.md,
+  },
+
+  goalRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.sm,
+    marginBottom: Spacing.sm,
+  },
+
+  goalDot: {
+    width: 6,
+    height: 6,
+    borderRadius: Radius.round,
+    backgroundColor: Colors.secondary,
+    marginTop: Spacing.sm,
   },
 
   goalText: {
-    fontSize: 14,
-    color: Colors.textMuted,
+    flex: 1,
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.small,
+    color: Colors.cardText,
     lineHeight: 22,
-    marginBottom: 6,
+  },
+
+  // Storage error
+
+  errorContainer: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.sm,
+    borderWidth: 1,
+    borderColor: Colors.error,
+    borderRadius: Radius.md,
+    padding: Spacing.md,
+    marginTop: Spacing.md,
   },
 
   errorText: {
-    fontSize: 13,
+    flex: 1,
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.small,
     color: Colors.error,
-    marginTop: 12,
+    lineHeight: 22,
+  },
+
+  // Task section
+
+  taskSection: {
+    marginTop: Spacing.sm,
   },
 
   sectionTitle: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: Colors.text,
-    marginTop: 28,
-    marginBottom: 16,
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.subtitle,
+    color: Colors.primary,
+    marginBottom: Spacing.md,
   },
 
-  // Calendar date notice
+  // Calendar date notices
 
   dateNotice: {
     backgroundColor: Colors.white,
     borderWidth: 1,
     borderColor: Colors.border,
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 16,
+    borderRadius: Radius.lg,
+    padding: Spacing.md,
+    marginBottom: Spacing.md,
   },
 
   dateNoticeTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: Colors.text,
-    marginBottom: 6,
+    fontFamily: FontFamily.semibold,
+    fontSize: FontSize.body,
+    color: Colors.primary,
+    marginBottom: Spacing.sm,
   },
 
   dateNoticeText: {
-    fontSize: 13,
-    color: Colors.textMuted,
-    lineHeight: 21,
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.small,
+    color: Colors.textSecondary,
+    lineHeight: 22,
   },
 
 });

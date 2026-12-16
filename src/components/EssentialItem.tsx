@@ -1,17 +1,26 @@
+
 import {
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 
 import { Colors } from '@/constants/colors';
 
+import {
+  FontFamily,
+  FontSize,
+  Radius,
+  Sizes,
+  Spacing,
+} from '@/constants/theme';
+
 import type { Essential } from '@/types/essential';
 
-// Component properties
+// 1. Component properties
 
 interface EssentialItemProps {
   essential: Essential;
@@ -19,6 +28,8 @@ interface EssentialItemProps {
   onToggle: () => void;
   disabled?: boolean;
 }
+
+// 2. Component function
 
 export default function EssentialItem({
   essential,
@@ -28,15 +39,22 @@ export default function EssentialItem({
 }: EssentialItemProps) {
 
   return (
-    <TouchableOpacity
-      style={[
+    <Pressable
+      style={({ pressed }) => [
         styles.container,
         completed && styles.completedContainer,
         disabled && styles.disabledContainer,
+        pressed && !disabled &&
+          styles.pressedContainer,
       ]}
-      onPress={onToggle}
+      onPress={() => {
+
+        if (disabled) return;
+
+        onToggle();
+
+      }}
       disabled={disabled}
-      activeOpacity={0.7}
       accessibilityRole="checkbox"
       accessibilityLabel={essential.title}
       accessibilityState={{
@@ -48,6 +66,7 @@ export default function EssentialItem({
       {/* Essential activity icon */}
 
       <View style={styles.iconContainer}>
+
         <Ionicons
           name={
             essential.icon as keyof typeof Ionicons.glyphMap
@@ -55,6 +74,7 @@ export default function EssentialItem({
           size={22}
           color={Colors.primary}
         />
+
       </View>
 
       {/* Essential activity title */}
@@ -84,55 +104,71 @@ export default function EssentialItem({
         }
       />
 
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
-// Component styling
+// 3. Component styling
 
 const styles = StyleSheet.create({
 
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 14,
-    marginBottom: 10,
+    backgroundColor: Colors.white,
+    borderRadius: Radius.lg,
+    padding: Spacing.md,
+    marginBottom: Spacing.sm,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: Colors.border,
+    minHeight: Sizes.minTouchTarget,
   },
+
+  // Completed state
 
   completedContainer: {
-    backgroundColor: '#F0F7F1',
-    borderColor: Colors.primary,
+    backgroundColor: Colors.card,
+    borderColor: Colors.secondary,
   },
+
+  // Disabled state for past and future dates
 
   disabledContainer: {
-    opacity: 0.6,
+    borderColor: Colors.border,
   },
 
+  // Essential activity icon
+
   iconContainer: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    backgroundColor: '#EDF4EE',
+    width: 44,
+    height: 44,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.card,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
+    marginRight: Spacing.md,
   },
+
+  // Essential activity title
 
   title: {
     flex: 1,
-    fontSize: 15,
-    fontFamily: 'Nunito_600SemiBold',
+    fontFamily: FontFamily.semibold,
+    fontSize: FontSize.body,
     color: Colors.text,
-    marginRight: 10,
+    marginRight: Spacing.sm,
+    lineHeight: 24,
   },
 
   completedTitle: {
     color: Colors.textSecondary,
     textDecorationLine: 'line-through',
+  },
+
+  // Interaction feedback
+
+  pressedContainer: {
+    opacity: 0.7,
   },
 
 });
